@@ -1,41 +1,38 @@
-# AlarmDB plugin for EasyIO FG/FS/FW controllers
+# AlarmDB for EasyIO
 
-It is a plugin which extends functionality of your EasyIO FG, FS, FW controllers and will make your controllers to have alarm management system the way modern BMS systems do with no extra cost. So more functions at the same cost! Happy days!
+Log alarms from Sedona, see which alarms are active, acknowledge them and leave notes for the next shift. You can also search the history and export it to CSV.
 
-Sedona Kit made for FG,FS,FW controllers lets you push alarms to server(s) directly from your programming app locally or across the TCP/IP network. Same CPT tool is used so no new programming needs to be to learned.
+Store events on the local controller or send them to another EasyIO controller.
 
-![map](https://automatikas.gitbooks.io/alarmdb-for-easyio/content/assets/network_leaf.PNG)
+## Quick guide
 
-# Can I used it for my commercial projects?
-Yes, project is an open source under MIT license. It is completely free and ment to encourage automation community to be more open and share developments more openly so we all can progress more and have better solutions around the world.
+**FS32 firmware `V3.0b64-s1` requires EP 3.6.29.** If you use CPT Tools, stay on AlarmDB 2.9.
 
-# Project Status
-Released in 2017, this project has been around for nearly eight years and has benefited from community use and feedback during that time. However, I now lack the bandwidth to continue maintaining it. Going forward, new features, bug fixes, or updates will only be pursued if there is a commercial contributor willing to sponsor the work. If your company or organization relies on this project and needs it to evolve, please get in touch about paid support. Otherwise, the repository will remain available as‑is. Thank you to everyone who has supported and used AlarmDB‑EasyIO over the years.
+Download [AlarmDB_v2.10.0.zip](https://github.com/automatikas/AlarmDB-EasyIO/releases/download/v2.10.0/AlarmDB_v2.10.0.zip) and unzip it. **Upgrading?** Back up and keep your existing `alarm.db`.
 
-Andrius Jasiulionis
+| Method | Copy the `alarmdb` folder into |
+| --- | --- |
+| FTP on the controller | `/web/sdcard/cpt/plugins/` |
+| EP 3.6.29 on your PC | `grweb/FS/root/sdcard/cpt/plugins/` |
 
-2025-July-Planet Earth
+If you use EP, run **Full Deploy** after copying. Install the [ajsoAlarmDB Sedona kit](docs/sedona.md) if needed, then open **Graphics → Plugins → AlarmDB**.
 
-# Quick guide:
-1. Download the latest release | [follow this link](https://github.com/automatikas/AlarmDB-EasyIO/releases/latest)
+That's it. Happy days!
 
-2. Copy `alarmdb` folder via FTP to FS,FG `/sdcard/cpt/plugins/`
+[Installation and upgrades](docs/installation.md) · [Sedona and AuthKey](docs/sedona.md) · [Tests](docs/testing.md) · [Release notes](CHANGELOG.md) · [Original manual](https://automatikas.gitbooks.io/alarmdb-for-easyio/content/)
 
-3. Copy `ajsoAlarmDB` folder to your Sedona kits folders. 
+## Support the project
 
-4. Install ajsoAlarmDB Sedona kit `1.0.45.25` for really older firmware of FG,FS,FW controllers. Use Sedona kit `2.0.0.25` for new firmware with Sedona v2.0. CHeck CPT kit managment to find Sedona version.
+AlarmDB has been free and open source since 2017.
 
-OPTIONAL: If you need demo data copy over `/demo data/alarm.db` database to `/public/sdcard/cpt/plugins/alarmdb` **IMPORTANT!!!** this will overwrite your database
+If AlarmDB makes your daily work easier, contributions are always welcome — whether through feedback, testing, bug reports, code or financial support.
 
-MIGRATION: All versions below `v2.9.0` used easyio.db database file. From version `v2.9.0` own plugin database is introduced. If you want to import old alarms after migration simply copy `easyio.db` database file from `/public/sdcard/` to `/public/sdcard/cpt/plugins/alarmdb` and rename it to `alarm.db` **IMPORTANT!!!** allways make backups.
+Companies interested in sponsoring further development are welcome to get in touch.
 
-# Manual: 
-Instructions | [follow this link](https://automatikas.gitbooks.io/alarmdb-for-easyio/content/)
+## License and credits
 
-# Source on GitHub
-For EasyIO devices | [follow this link](https://github.com/automatikas/AlarmDB-EasyIO)
+Commercial use is permitted under the [MIT license](LICENSE). Third-party libraries retain their own notices.
 
-# Project contributors
-Andrius Jasiulionis | https://github.com/automatikas
+[Andrius Jasiulionis](https://github.com/automatikas) created AlarmDB.
 
-Vincent Wang | https://github.com/linsong
+Thanks to [Vincent Wang](https://github.com/linsong) for his help integrating AlarmDB into the EasyIO Web App.
