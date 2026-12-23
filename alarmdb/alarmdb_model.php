@@ -1,47 +1,101 @@
 <?php
+if (!defined('YS_ALARMDB_REQUEST')) { http_response_code(403); exit; }
 /*
- * AlarmDB <https://github.com/automatikas/AlarmDB>
- * AlarmDB for EasyIO FG and FS controllers:: API controller models
+ * AlarmDB <https://github.com/automatikas/AlarmDB-EasyIO>
+ * AlarmDB for EasyIO FS32 (firmware V3.0b64-s1) · API controller models
  *
  * @author     Andrius Jasiulionis <automatikas@gmail.com>
  * @copyright  Copyright (c) 2017, Andrius Jasiulionis
  * @license    MIT
- * @version    2.08.3
+ * @version    2.10.0
  */
- 
-//ini_set('display_errors',1); error_reporting(E_ALL); 
+
+//ini_set('display_errors',1); error_reporting(E_ALL);
 
 $table_check = new UI_model();
 $table_check->tableExists();
 
 class AlarmDBConn {
 	private static $instance = NULL;
+	private $user_db = NULL;
 	public function user_db() {
-	    if (!isset($this->user_db)) {
-	      try {
-	        //$user_dbpath = $_SERVER['DOCUMENT_ROOT'] . '/sdcard/' . $this->user_dbname;
-	        $user_dbpath = $_SERVER['DOCUMENT_ROOT'] . '/sdcard/cpt/plugins/alarmdb/alarm.db';
-	        $this->user_db = new PDO("sqlite:{$user_dbpath}");
-	      } catch (PDOException $e) {
-	        $message = "open user db failed";
-	        print "Error: " . $message . "<br/>";
-	        //print "Error: " . $e->getMessage() . "<br/>";
-	        die();
-	      }
-	    }
-	    return $this->user_db;
-	}
+        if (!isset($this->user_db)) {
+            $path = __DIR__ . '/alarm.db';
+            if (!is_writable(__DIR__) || is_link($path) ||
+                (file_exists($path) && (!is_file($path) || !is_readable($path) || !is_writable($path)))) {
+                throw new RuntimeException('Check AlarmDB storage permissions');
+            }
+            if (!file_exists($path)) $this->createStorage();
+            clearstatcache(true, $path);
+            if (is_link($path) || !is_file($path) || (lstat($path)['nlink'] ?? 0) !== 1) {
+                throw new RuntimeException('Invalid AlarmDB file');
+            }
+            $db = new PDO('sqlite:' . $path);
+            $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+            $db->exec('PRAGMA busy_timeout=3000');
+            $db->exec('PRAGMA trusted_schema=OFF');
+            $this->user_db = $db;
+        }
+        return $this->user_db;
+    }
 
-	public static function instance() {
+    // Only the request that creates the file can set its initial ownership.
+    private function createStorage() {
+        $path = __DIR__ . '/alarm.db';
+        $dir = stat(__DIR__);
+        if (!$dir) throw new RuntimeException('Cannot read AlarmDB directory metadata');
+        $mask = umask(0007);
+        try {
+            $handle = @fopen($path, 'x+b');
+        } finally {
+            umask($mask);
+        }
+        if (!$handle) {
+            clearstatcache(true, $path);
+            if (is_file($path) && !is_link($path)) return; // Concurrent first request.
+            throw new RuntimeException('Cannot create AlarmDB file');
+        }
+        try {
+            $file = fstat($handle);
+            clearstatcache(true, $path);
+            $entry = lstat($path);
+            if (!$file || !$entry || $entry['nlink'] !== 1 || $entry['dev'] !== $file['dev'] ||
+                $entry['ino'] !== $file['ino'] || is_link($path)) {
+                throw new RuntimeException('AlarmDB file changed during creation');
+            }
+            if (($file['gid'] !== $dir['gid'] && (!function_exists('lchgrp') || !@lchgrp($path, $dir['gid']))) ||
+                (($file['mode'] & 07777) !== 0660 && !@chmod($path, 0660)) ||
+                ($file['uid'] !== $dir['uid'] && (!function_exists('lchown') || !@lchown($path, $dir['uid'])))) {
+                throw new RuntimeException('Cannot set AlarmDB file permissions');
+            }
+            $actual = fstat($handle);
+            if (!$actual || $actual['uid'] !== $dir['uid'] || $actual['gid'] !== $dir['gid'] ||
+                ($actual['mode'] & 07777) !== 0660) {
+                throw new RuntimeException('AlarmDB file permissions did not match');
+            }
+        } finally {
+            fclose($handle);
+        }
+    }
+
+    public static function instance() {
 		if (self::$instance === NULL) {
 	      self::$instance = new self();
 	    }
 	    return self::$instance;
-	} 
+	}
 }
 
 class UI_model {
-	
+    // Older AlarmDB responses use false for an absent optional payload.
+    private function decodeOptionalField($value) {
+        if ($value === null || $value === '') {
+            return false;
+        }
+        return unserialize($value, array('allowed_classes'=>false));
+    }
+
+
 	public $id=0;
 	public $ids;
 	public $date;
@@ -55,12 +109,12 @@ class UI_model {
 	public $ackn;
 	public $ackn_user;
 	public $adate;
-	
+
 	public function setDate($date){
 		$this->date=$date;
 		return true;
 	}
-	
+
 	public function setPriority($priority){
 		$this->priority=$priority;
 		return true;
@@ -70,37 +124,37 @@ class UI_model {
 		$this->value=$value;
 		return true;
 	}
-	
+
 	public function setText($text){
 		$this->text=$text;
 		return true;
 	}
-	
+
 	public function setTags($tags){
 		$this->tags=$tags;
 		return true;
 	}
-	
+
 	public function setAckn($ackn){
 		$this->ackn=$ackn;
 		return true;
 	}
-	
+
 	public function setAckn_user($ackn_user){
 		$this->ackn_user=$ackn_user;
 		return true;
 	}
-	
+
 	public function setAdate($adate){
 		$this->adate=$adate;
 		return true;
 	}
-	
+
 	public function setDateFrom($dateFrom){
 		$this->dateFrom=$dateFrom;
 		return true;
 	}
-	
+
 	public function setDateTo($dateTo){
 		$this->dateTo=$dateTo;
 		return true;
@@ -110,7 +164,7 @@ class UI_model {
 		$this->activeAlarmFilter=$activeAlarmFilter;
 		return true;
 	}
-	
+
 	public function setIds($ids){
 		$this->ids=$ids;
 		return true;
@@ -133,7 +187,7 @@ class UI_model {
 				$stmt->execute();
 				$stmt->setFetchMode(PDO::FETCH_ASSOC);
 				$row = $stmt->fetch();
-				if($row['id']!=='' && !is_null($row['id'])){
+				if(isset($row['id']) && $row['id']!==''){
 					$alarm=array();
 					$alarm['id']=$row['id'];
 					$alarm['date']=$row['date'];
@@ -144,8 +198,8 @@ class UI_model {
 					$alarm['ackn']=$row['ackn'];
 					$alarm['ackn_user']=$row['ackn_user'];
 					$alarm['adate']=$row['adate'];
-					$alarm['attr']=unserialize($row['attr']);
-					$alarm['attachment']=unserialize($row['attachment']);
+					$alarm['attr']=$this->decodeOptionalField($row['attr']);
+					$alarm['attachment']=$this->decodeOptionalField($row['attachment']);
 					$notes = $this->loadAllNotes($row['id']);
 					if(isset($notes['notes'])) {
 						$alarm['notes']=$notes['notes'][$row['id']];
@@ -158,15 +212,13 @@ class UI_model {
 			if (count($wrongIdArray) > 0) {
 				$responseArray['warning'] = $wrongIdArray;
 			}
-			if(!empty($allAlarms)){ 
-				$responseArray['alarms'] = $allAlarms;
-			}
+			$responseArray['alarms'] = $allAlarms ?? array();
 			return $responseArray;
 		} else {
 			return false;
 		}
 	}
-	
+
 	/**
 	 * This loads all alarms from database
 	 */
@@ -193,8 +245,8 @@ class UI_model {
 			$alarm['ackn']=$row['ackn'];
 			$alarm['ackn_user']=$row['ackn_user'];
 			$alarm['adate']=$row['adate'];
-			$alarm['attr']=unserialize($row['attr']);
-			$alarm['attachment']=unserialize($row['attachment']);
+			$alarm['attr']=$this->decodeOptionalField($row['attr']);
+			$alarm['attachment']=$this->decodeOptionalField($row['attachment']);
 			$notes = $this->loadAllNotes($row['id']);
 			if(isset($notes['notes'])) {
 				$alarm['notes']=$notes['notes'][$row['id']];
@@ -226,8 +278,8 @@ class UI_model {
 			$alarm['ackn']=$row['ackn'];
 			$alarm['ackn_user']=$row['ackn_user'];
 			$alarm['adate']=$row['adate'];
-			$alarm['attr']=unserialize($row['attr']);
-			$alarm['attachment']=unserialize($row['attachment']);
+			$alarm['attr']=$this->decodeOptionalField($row['attr']);
+			$alarm['attachment']=$this->decodeOptionalField($row['attachment']);
 			$notes = $this->loadAllNotes($row['id']);
 			if(isset($notes['notes'])) {
 				$alarm['notes']=$notes['notes'][$row['id']];
@@ -246,7 +298,7 @@ class UI_model {
 		}
 		return $alarms;
 	}
-	
+
 	/**
 	 * This loads only active (not acknowledged) alarms from database
 	 */
@@ -270,8 +322,8 @@ class UI_model {
 			$alarm['ackn']=$row['ackn'];
 			$alarm['ackn_user']=$row['ackn_user'];
 			$alarm['adate']=$row['adate'];
-			$alarm['attr']=unserialize($row['attr']);
-			$alarm['attachment']=unserialize($row['attachment']);
+			$alarm['attr']=$this->decodeOptionalField($row['attr']);
+			$alarm['attachment']=$this->decodeOptionalField($row['attachment']);
 			$notes = $this->loadAllNotes($row['id']);
 			if(isset($notes['notes'])) {
 				$alarm['notes']=$notes['notes'][$row['id']];
@@ -279,8 +331,8 @@ class UI_model {
 			$alarms['alarms'][]=$alarm;
 		}
 		return $alarms;
-	}	
-	
+	}
+
 	/**
 	 * This saves the alarms in database
 	 */
@@ -309,7 +361,7 @@ class UI_model {
 			return false;
 		}
 	}
-	
+
 		/**
 	 * This acknowledges the alarms in database
 	 */
@@ -345,8 +397,8 @@ class UI_model {
 					$alarm['ackn']=$row['ackn'];
 					$alarm['ackn_user']=$row['ackn_user'];
 					$alarm['adate']=$row['adate'];
-					$alarm['attr']=unserialize($row['attr']);
-					$alarm['attachment']=unserialize($row['attachment']);
+					$alarm['attr']=$this->decodeOptionalField($row['attr']);
+					$alarm['attachment']=$this->decodeOptionalField($row['attachment']);
 					$notes = $this->loadAllNotes($row['id']);
 					if(isset($notes['notes'])) {
 						$alarm['notes']=$notes['notes'][$row['id']];
@@ -371,7 +423,7 @@ class UI_model {
 				return false;
 		}
 	}
-	
+
 	/**
 	 * Deletes alarms with a specific IDs from database
 	 */
@@ -380,7 +432,7 @@ class UI_model {
 			$db = AlarmDBConn::instance()->user_db();
 			$deleteIdArray = explode(',', $id);
 			$wrongIdArray = array();
-			foreach($deleteIdArray as $value){	
+			foreach($deleteIdArray as $value){
 				$stmt = $db->prepare('DELETE FROM alarms WHERE id=:value');
 				$stmt ->bindValue(':value', $value);
 				$stmt->execute();
@@ -402,9 +454,9 @@ class UI_model {
 			return true;
 		} else {
 				return false;
-		}		
+		}
 	}
-		
+
 	/**
 	 * This loads all alarms from database into returned value
 	 */
@@ -429,8 +481,8 @@ class UI_model {
 			$alarm['ackn']=$row['ackn'];
 			$alarm['ackn_user']=$row['ackn_user'];
 			$alarm['adate']=$row['adate'];
-			$alarm['attr']=unserialize($row['attr']);
-			$alarm['attachment']=unserialize($row['attachment']);
+			$alarm['attr']=$this->decodeOptionalField($row['attr']);
+			$alarm['attachment']=$this->decodeOptionalField($row['attachment']);
 			$notes = $this->loadAllNotes($row['id']);
 			if(isset($notes['notes'])) {
 				$alarm['notes']=$notes['notes'][$row['id']];
@@ -454,8 +506,8 @@ class UI_model {
 			$alarm['ackn']=$row['ackn'];
 			$alarm['ackn_user']=$row['ackn_user'];
 			$alarm['adate']=$row['adate'];
-			$alarm['attr']=unserialize($row['attr']);
-			$alarm['attachment']=unserialize($row['attachment']);
+			$alarm['attr']=$this->decodeOptionalField($row['attr']);
+			$alarm['attachment']=$this->decodeOptionalField($row['attachment']);
 			$notes = $this->loadAllNotes($row['id']);
 			if(isset($notes['notes'])) {
 				$alarm['notes']=$notes['notes'][$row['id']];
@@ -476,7 +528,7 @@ class UI_model {
 		}
 		return $responseArray;
 	}
-	
+
 	/**
 	 * This loads a Notes based on alarm IDs
 	 */
@@ -510,7 +562,7 @@ class UI_model {
 			return false;
 		}
 	}
-	
+
 	/**
 	 * This saves the notes in database
 	 */
@@ -531,7 +583,7 @@ class UI_model {
 					return false;
 				}
 			}
-			
+
 			foreach($getIdArray as $value){
 				$stmt = $db->prepare('SELECT * FROM notes WHERE alarm_id=:value LIMIT :limit');
 				$stmt ->bindValue(':value', $value);
@@ -560,7 +612,7 @@ class UI_model {
 			return false;
 		}
 	}
-	
+
 	/**
 	 * This returns total count of records from DB
 	 */
@@ -583,7 +635,7 @@ class UI_model {
 		}
 		$responseArray['active'] = $a;
 		$responseArray['ackn'] = $b;
-		
+
 		$stmt = $db->prepare('SELECT date FROM notes LIMIT :limit');
 		$stmt ->bindValue(':limit', $limit);
 		$stmt->execute();
@@ -596,31 +648,30 @@ class UI_model {
 		$responseArray['notes'] = $c;
 		return $responseArray;
 	}
-	
+
 	/**
 	 * This checks DB if AlarmDB tables ready/created if not creates new tables
 	 */
 	public function tableExists() {
-		$db = AlarmDBConn::instance()->user_db();
-		try {
-			$alarms = $db->query("SELECT 1 FROM alarms LIMIT 1");
-		} catch (Exception $e) {
-			$alarms = false;
-		}	
-		if(!$alarms) {
-			$db->query("CREATE TABLE alarms (id INTEGER PRIMARY KEY AUTOINCREMENT, priority TEXT, date TEXT, value TEXT, text TEXT, tags TEXT, ackn TEXT, adate TEXT, ackn_user TEXT, attr TEXT, attachment TEXT)");
-		}
-		try {
-			$notes = $db->query("SELECT 1 FROM notes LIMIT 1");
-		} catch (Exception $e) {
-			$notes = false;
-		}
-		if(!$notes) {
-			$db->query("CREATE TABLE notes (id INTEGER PRIMARY KEY AUTOINCREMENT, alarm_id TEXT, user TEXT, date TEXT, text TEXT)");
-		}
-		return false;
-	}
-
+        $db = AlarmDBConn::instance()->user_db();
+        $tables = $db->query("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")->fetchAll(PDO::FETCH_COLUMN);
+        if ($tables && !in_array('alarms', $tables, true) && !in_array('notes', $tables, true)) {
+            throw new RuntimeException('Unrecognized AlarmDB schema');
+        }
+        $init = !in_array('alarms', $tables, true) || !in_array('notes', $tables, true);
+        if ($init) $db->beginTransaction();
+        try {
+            if ($init) {
+                $db->exec("CREATE TABLE IF NOT EXISTS alarms (id INTEGER PRIMARY KEY AUTOINCREMENT, priority TEXT, date TEXT, value TEXT, text TEXT, tags TEXT, ackn TEXT, adate TEXT, ackn_user TEXT, attr TEXT, attachment TEXT)");
+                $db->exec("CREATE TABLE IF NOT EXISTS notes (id INTEGER PRIMARY KEY AUTOINCREMENT, alarm_id TEXT, user TEXT, date TEXT, text TEXT)");
+            }
+            $db->query('SELECT id, priority, date, value, text, tags, ackn, adate, ackn_user, attr, attachment FROM alarms LIMIT 0')->closeCursor();
+            $db->query('SELECT id, alarm_id, user, date, text FROM notes LIMIT 0')->closeCursor();
+            if ($init) $db->commit();
+        } catch (Throwable $e) {
+            if ($init && $db->inTransaction()) $db->rollBack();
+            throw $e;
+        }
+        return true;
+    }
 }
-	
-?>
