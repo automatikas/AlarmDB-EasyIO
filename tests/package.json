@@ -1,0 +1,9 @@
+{
+  "name": "alarmdb-s1-checks",
+  "private": true,
+  "scripts": { "test": "node s1.mjs" },
+  "devDependencies": {
+    "@php-wasm/node": "3.1.72",
+    "@php-wasm/universal": "3.1.72"
+  }
+}

@@ -1,15 +1,16 @@
 <?php
+if (!defined('YS_ALARMDB_REQUEST')) { http_response_code(403); exit; }
 /*
- * AlarmDB <https://github.com/automatikas/AlarmDB>
- * AlarmDB for EasyIO FG and FS controllers:: API controller
+ * AlarmDB <https://github.com/automatikas/AlarmDB-EasyIO>
+ * AlarmDB for EasyIO FS32 (firmware V3.0b64-s1) · API controller
  *
  * @author     Andrius Jasiulionis <automatikas@gmail.com>
  * @copyright  Copyright (c) 2017, Andrius Jasiulionis
  * @license    MIT
- * @version    2.08.3
+ * @version    2.10.0
  */
- 
-//ini_set('display_errors',1); error_reporting(E_ALL); 
+
+//ini_set('display_errors',1); error_reporting(E_ALL);
 
 class UI_controler {
 
@@ -19,7 +20,7 @@ class UI_controler {
 	public $returnData=array();
 
 	/*
-	 * Add new alarm data to database. 
+	 * Add new alarm data to database.
 	 */
 	public function add($input){
 		if(!isset($input['priority']) || $input['priority']==''){
@@ -64,7 +65,7 @@ class UI_controler {
 		}
 		return $this->returnData;
 	}
-	
+
 	/*
 	 * Get alarm data from database for specified ID
 	 */
@@ -82,7 +83,7 @@ class UI_controler {
 					$this->returnData['error']='Database error in getAlarm model';
 				}
 			} else {
-				if(isset($alarm['warning'])){ 	
+				if(isset($alarm['warning'])){
 					$this->returnData['warning']='One or more alarms are not found in database with specified IDs!';
 					$this->returnData['ids']=$alarm['warning'];
 					$this->returnData['alarms']=$alarm['alarms'];
@@ -93,7 +94,7 @@ class UI_controler {
 		}
 		return $this->returnData;
 	}
-	
+
 	/*
 	 * Load all listed alarms from database
 	 */
@@ -134,7 +135,7 @@ class UI_controler {
 		}
 		return $this->returnData;
 	}
-	
+
 	/*
 	 * Load all not acknowledged (active) alarms from database
 	 */
@@ -148,7 +149,7 @@ class UI_controler {
 		}
 		return $this->returnData;
 	}
-	
+
 	/*
 	 * Delete alarms from database with specified IDs
 	 */
@@ -166,11 +167,11 @@ class UI_controler {
 					$this->returnData['error']='Database error in deleteAlarm model';
 				}
 			} else {
-				if(isset($alarm['warning'])){ 	
+				if(isset($alarm['warning'])){
 					$this->returnData['warning']='One or more alarms are not found in database with specified IDs!';
 					$this->returnData['ids']=$alarm['warning'];
 				}
-				if(isset($alarm['totals'])){ 
+				if(isset($alarm['totals'])){
 					$this->returnData['totals']=$alarm['totals'];
 					if(!isset($alarm['warning'])){
 						$this->returnData['success']='Alarm(s) deleted!';
@@ -180,7 +181,7 @@ class UI_controler {
 		}
 		return $this->returnData;
 	}
-	
+
 	/*
 	 * Acknowledge alarms in database with specified IDs
 	 */
@@ -205,7 +206,7 @@ class UI_controler {
 			}
 			$alarm = new UI_model();
 			$ids = $this->validateID($input['id']);
-			$user = $this->validateUser($input['ackn_user']);
+			$user = $input['ackn_user'];
 			$alarm=$alarm->acknAlarm($ids,$user,$now);
 			if(!is_array($alarm)){
 				if($alarm) {
@@ -214,14 +215,14 @@ class UI_controler {
 					$this->returnData['error']='Database error in getAlarm model';
 				}
 			} else {
-				if(isset($alarm['warning'])){ 	
+				if(isset($alarm['warning'])){
 					$this->returnData['warning']='One or more alarms are not found in database with specified IDs!';
 					$this->returnData['ids']=$alarm['warning'];
 				}
-				if(isset($alarm['alarms'])){ 
+				if(isset($alarm['alarms'])){
 					$this->returnData['alarms']=$alarm['alarms'];
-				}				
-				if(isset($alarm['totals'])){ 
+				}
+				if(isset($alarm['totals'])){
 					$this->returnData['totals']=$alarm['totals'];
 				}
 			}
@@ -241,7 +242,7 @@ class UI_controler {
 		}
 		return $this->returnData;
 	}
-	
+
 	/*
 	 * Load all notes for alarm from database
 	 */
@@ -260,9 +261,9 @@ class UI_controler {
 		}
 		return $this->returnData;
 	}
-	
+
 	/*
-	 * Add new alarm note data to database. 
+	 * Add new alarm note data to database.
 	 */
 	public function noteadd($input){
 		if(!isset($input['id']) || $input['id']=='' || $input['id']==0){
@@ -287,7 +288,7 @@ class UI_controler {
 			}
 			$notes = new UI_model();
 			$ids = $this->validateID($input['id']);
-			$user = $this->validateUser($input['ackn_user']);
+			$user = $input['ackn_user'];
 			$text = $this->validateText($input['text']);
 			$notes = $notes->writeAllNotes($ids,$user,$text,$now);
 			if($notes){
@@ -298,7 +299,7 @@ class UI_controler {
 		}
 		return $this->returnData;
 	}
-	
+
 	/*
 	 * API ping test
 	 */
@@ -306,7 +307,7 @@ class UI_controler {
 		$this->returnData['ping']='ok';
 		return $this->returnData;
 	}
-	
+
 	private function validateID($input){
 		//Clean IDs string
 		$output = strip_tags(preg_replace('/<[^>]*>/','',str_replace(array('&nbsp;','\n','\r'),'',html_entity_decode($input,ENT_QUOTES,'UTF-8'))));
@@ -318,15 +319,7 @@ class UI_controler {
 		$output = rtrim($output, ',');//remove last comma
 		return $output;
 	}
-	
-	private function validateUser($input){
-		//Clean Users string
-		$output = strip_tags(preg_replace('/<[^>]*>/','',str_replace(array("&nbsp;","\n","\r"),"",html_entity_decode($input,ENT_QUOTES,'UTF-8')))); //Clean html tags
-		$output = str_replace(array("'", "\"", "&quot;"), "", htmlspecialchars($output)); //remove quotes
-		$output = preg_replace('/[^A-Za-z0-9?!\s]/','',$output); //replaces all non-space and non-word characters with nothing
-		return $output;
-	}
-	
+
 	private function validatePriority($input){
 		//Clean Priority string
 		$output = strip_tags(preg_replace('/<[^>]*>/','',str_replace(array("&nbsp;","\n","\r"),"",html_entity_decode($input,ENT_QUOTES,'UTF-8')))); //Clean html tags
@@ -334,7 +327,7 @@ class UI_controler {
 		$output = preg_replace('/[^0-9]/', '', $output); //remove all except numbers
 		return $output;
 	}
-	
+
 	private function validateValue($input){
 		//Clean Value string
 		$output = strip_tags(preg_replace('/<[^>]*>/','',str_replace(array("&nbsp;","\n","\r"),"",html_entity_decode($input,ENT_QUOTES,'UTF-8')))); //Clean html tags
@@ -344,14 +337,14 @@ class UI_controler {
 		$output = rtrim($output, ',');//remove last comma
 		return $output;
 	}
-	
+
 	private function validateText($input){
 		//Clean Text string
 		$output = strip_tags(preg_replace('/<[^>]*>/','',str_replace(array("&nbsp;","\n","\r"),"",html_entity_decode($input,ENT_QUOTES,'UTF-8')))); //Clean html tags
 		$output = str_replace(array("'", "\"", "&quot;"), "", htmlspecialchars($output)); //remove quotes
 		return $output;
 	}
-	
+
 	private function validateTags($input){
 		//Clean Tags string
 		$output = strip_tags(preg_replace('/<[^>]*>/','',str_replace(array("&nbsp;","\n","\r"),"",html_entity_decode($input,ENT_QUOTES,'UTF-8')))); //Clean html tags
@@ -364,15 +357,15 @@ class UI_controler {
 }
 
 class UI_permissions {
-	
+
 	public function whitelistCommands($method,$command) {
-		
+
 		//White-list of commands.
 		$get_commands = 'alarmdb-get,alarmdb-all,alarmdb-active,alarmdb-uiall,alarmdb-noteget,alarmdb-ping'; // read-only commands.
-		$post_commands = 'alarmdb-add,alarmdb-noteadd,alarmdb-ackn,alarmdb-delete,alarmdb-get'; // write commands. 
+		$post_commands = 'alarmdb-add,alarmdb-noteadd,alarmdb-ackn,alarmdb-delete,alarmdb-get'; // write commands.
 		$put_commands = 'alarmdb-ackn';
 		$delete_commands = 'alarmdb-delete';
-		
+
 		$permision = false;
 		switch($method){
 			case 'GET':
@@ -404,7 +397,5 @@ class UI_permissions {
 		}
 		return $permision;
 	}
-	
-}
 
-?>
+}

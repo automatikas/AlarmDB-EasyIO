@@ -1,2 +1,9 @@
 manual/
 sedona kit source/
+
+# Runtime data and test dependencies
+/alarmdb/*.db
+/alarmdb/*.db-*
+/alarmdb/*.sqlite*
+/tests/node_modules/
+/dist/
