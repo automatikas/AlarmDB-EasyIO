@@ -1,27 +1,26 @@
+// Only HTML fragments require escaping. Keep the account name intact in the API and SQLite.
+function ysAccountName(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
 var AlarmDbSettings = {
 		title: "AlarmDB API UI core",
-		href: "https://github.com/automatikas/AlarmDB/releases/tag/",
-		version: "v2.08.3a",
+		href: "https://github.com/automatikas/AlarmDB-EasyIO/releases/tag/",
+		version: "v2.10.0",
 		author: "Andrius Jasiulionis <automatikas@gmail.com>",
 		copyright: "Copyright (c) 2017, Andrius Jasiulionis",
 		license: "MIT",
 		api: {
 			location: "alarmdb_exporter.php",
-			auth: {
-				login: {
-					href: "",
-					headers: {
-					}
-				},
-				logout: {
-					href: "",
-				}
-			},
 			headers: {
-				auth_key: ""
+
 			}
 		},
 		ui: {
+			menu: {
+				display: true
+			},
 			loadContainer: {
 				divId: "#myAlarmContainer",
 			},
@@ -210,22 +209,6 @@ var AlarmDbSettings = {
 						enabled: true,
 						title: "JSON"
 					}]
-				},
-				usermenu: {
-					enabled: false,
-					title: "User menu",
-					links: {
-						myAcount: {
-						enabled: false,
-						title: "My account",
-						href: "#"
-						},
-						apiSettings: {
-						enabled: false,
-						title: "API settings",
-						href: "#"
-						}
-					}
 				}
 			},
 			table: {
@@ -266,11 +249,11 @@ var AlarmDbSettings = {
 				}
 			},
 			tabs: {
-				active: { 
+				active: {
 					title: "Active alarms",
 					enabled: true
 				},
-				log: { 
+				log: {
 					title: "Alarm log",
 					enabled: true
 				},
@@ -303,13 +286,13 @@ var AlarmDbSettings = {
 };
 
 $(AlarmDbSettings.ui.loadContainer.divId).ready(function () {
-	
+
 	$(AlarmDbSettings.ui.loadContainer.divId).on('click', '#controls_refresh', function(e) {
 		$(this).blur();
 		e.preventDefault();
 		getDbAlarms();
     });
-	
+
 	$(AlarmDbSettings.ui.loadContainer.divId).on('click', '#controls_timer',(function(){
 		var interId = null;
 		return function(e) {
@@ -323,11 +306,11 @@ $(AlarmDbSettings.ui.loadContainer.divId).ready(function () {
 				$(this).blur();
 				interId = setInterval(function() {
 					getDbAlarms();
-				}, 60000);        
+				}, 60000);
 			}
 		};
 	}()));
-	
+
 	$(AlarmDbSettings.ui.loadContainer.divId).on('click', '#controls_paginationSwitch', function(e) {
 		e.preventDefault();
 		$(this).blur();
@@ -346,7 +329,7 @@ $(AlarmDbSettings.ui.loadContainer.divId).ready(function () {
 			updateActiveTableRowList(AlarmDbSettings.internals.page_size, AlarmDbSettings.internals.active_page);
 		}
     });
-	
+
 	$(AlarmDbSettings.ui.loadContainer.divId).on('click', '#controls_search', function(e) {
 		$(this).blur();
 		e.preventDefault();
@@ -354,24 +337,24 @@ $(AlarmDbSettings.ui.loadContainer.divId).ready(function () {
 		$('#search_tab').css('display', $('#search_tab').css('display') == 'none' ? 'block' : 'none');
 		$('#search').css('display', $('#search').css('display') == 'none' ? 'block' : 'none');
     });
-	
+
 	$(AlarmDbSettings.ui.loadContainer.divId).on('click', '#control_export li a', function(e) {
 		e.preventDefault();
 		export_file($(this).attr('type'));
     });
-	
+
 	$(AlarmDbSettings.ui.loadContainer.divId).on('click', '#control_columns li', function(e) {
 		e.preventDefault();
 		$(this).find('.glyphicon').toggleClass('glyphicon-check').toggleClass('glyphicon-unchecked');
 		var column = $(this).attr('column_name');
 		$('.'+column).toggleClass(column).toggleClass(column+' hidden');
     });
-	
+
 	$(AlarmDbSettings.ui.loadContainer.divId).on('click', '#active_alarm_tab', function(e) {
 		e.preventDefault();
 		if(AlarmDbSettings.internals.search_active === true) {
 			search_table('');
-		} 
+		}
 		pushTableAlert('hide', '');
 		if (AlarmDbSettings.internals.display_active_rows == 0) {
 			pushTableAlert('info', 'No active alarms found...');
@@ -385,7 +368,7 @@ $(AlarmDbSettings.ui.loadContainer.divId).ready(function () {
 		updatePagination(AlarmDbSettings.internals.display_rows, AlarmDbSettings.internals.page_size);
 		updateActiveTableRowList(AlarmDbSettings.internals.page_size, AlarmDbSettings.internals.active_page);
     });
-	
+
 	$(AlarmDbSettings.ui.loadContainer.divId).on('click', '#alarm_log_tab', function(e) {
 		e.preventDefault();
 		if(AlarmDbSettings.internals.search_active === true) {
@@ -401,13 +384,13 @@ $(AlarmDbSettings.ui.loadContainer.divId).ready(function () {
 		updatePagination(AlarmDbSettings.internals.display_rows, AlarmDbSettings.internals.page_size);
 		updateLogTableRowList(AlarmDbSettings.internals.page_size, AlarmDbSettings.internals.active_page);
     });
-	
+
 	$(AlarmDbSettings.ui.loadContainer.divId).on('click', '#alarm_list .controls', function(e) {
 		e.preventDefault();
 		pushTableAlert('hide','');
 		$('.select_all_f').removeClass('glyphicon-check').addClass('glyphicon-unchecked');
 	});
-	
+
 	$(AlarmDbSettings.ui.loadContainer.divId).on('click', '#alarm_list .alarm_b_ackn', function (e) {
 		e.preventDefault();
 		$(this).blur();
@@ -427,11 +410,11 @@ $(AlarmDbSettings.ui.loadContainer.divId).ready(function () {
 			ids = trig_row.attr('id');
 			trig_row.find('.glyphicon-ok-sign').toggleClass('glyphicon-ok-sign').toggleClass('glyphicon-refresh glyphicon-refresh-animate');
 		}
-		acknAlarms(ids,AlarmDbSettings.ui.user.name);
+		acknAlarms(ids);
 		$('#alarm_list').find('.glyphicon-refresh').toggleClass('glyphicon-ok-sign').toggleClass('glyphicon-refresh glyphicon-refresh-animate');
 		$('.select_all_f').removeClass('glyphicon-check').addClass('glyphicon-unchecked');
 	});
-	
+
 	$(AlarmDbSettings.ui.loadContainer.divId).on('click', '#alarm_list .alarm_b_delete', function (e) {
 		e.preventDefault();
 		$(this).blur();
@@ -453,7 +436,7 @@ $(AlarmDbSettings.ui.loadContainer.divId).ready(function () {
 		$('#alarm_list').find('.glyphicon-refresh').toggleClass('glyphicon-trash').toggleClass('glyphicon-refresh glyphicon-refresh-animate');
 		$('.select_all_f').removeClass('glyphicon-check').addClass('glyphicon-unchecked');
 	});
-	
+
 	$(AlarmDbSettings.ui.loadContainer.divId).on('click', '#alarm_list .alarm_b_notes', function (e) {
 		e.preventDefault();
 		$(this).blur();
@@ -464,7 +447,7 @@ $(AlarmDbSettings.ui.loadContainer.divId).ready(function () {
 			getNotes(id);
 		}
 	});
-	
+
 	$(AlarmDbSettings.ui.loadContainer.divId).on('click', '#btn-notes', function (e) {
 		e.preventDefault();
 		$(this).blur();
@@ -481,7 +464,7 @@ $(AlarmDbSettings.ui.loadContainer.divId).ready(function () {
 		}
 		var text = $(this).parent().parent().find('.note-input').val();
 		if(text !== '') {
-			addNotes(ids,AlarmDbSettings.ui.user.name,text);
+			addNotes(ids,text);
 			$(this).parent().parent().find('.note-input').val('');
 		}
 		$('#alarm_list').find('.select').each(function() {
@@ -490,17 +473,17 @@ $(AlarmDbSettings.ui.loadContainer.divId).ready(function () {
 		});
 		$('.select_all_f').removeClass('glyphicon-check').addClass('glyphicon-unchecked');
 	});
-	
+
 	$(AlarmDbSettings.ui.loadContainer.divId).keydown(function(e) {
 		if(e.which == 27) {
 			$('#alarm_list').find('.notes-panel').addClass('hide');
 		}
 	});
-	
+
 	$(AlarmDbSettings.ui.loadContainer.divId).on('click', '#alarm_list .note-close', function (e) {
 		$('#alarm_list').find('.notes-panel').addClass('hide');
 	});
-	
+
 	$(AlarmDbSettings.ui.loadContainer.divId).on('click', '#alarm_list .select_f', function (e) {
 		e.preventDefault();
 		if ($(this).hasClass('glyphicon-unchecked')) {
@@ -516,7 +499,7 @@ $(AlarmDbSettings.ui.loadContainer.divId).ready(function () {
 			$(this).parent().parent().removeClass('active select')
 		}
 	});
-	
+
 	$(AlarmDbSettings.ui.loadContainer.divId).on('click', '#alarm_table .select_all_f', function (e) {
 		e.preventDefault();
 		$(this).toggleClass('glyphicon-unchecked').toggleClass('glyphicon-check');
@@ -530,7 +513,7 @@ $(AlarmDbSettings.ui.loadContainer.divId).ready(function () {
 			$('#alarm_list').find('.select_f').removeClass('glyphicon-check').addClass('glyphicon-unchecked');
 		}
 	});
-	
+
 	$(AlarmDbSettings.ui.loadContainer.divId).on('click', '.link', function () {
 		AlarmDbSettings.internals.page_size = $(this).find('a').text();
 		$('.pagination-detail').find('.active').removeClass('active');
@@ -546,7 +529,7 @@ $(AlarmDbSettings.ui.loadContainer.divId).ready(function () {
 			updateActiveTableRowList(AlarmDbSettings.internals.page_size, AlarmDbSettings.internals.active_page);
 		}
 	});
-	
+
 	$(AlarmDbSettings.ui.loadContainer.divId).on('click', '#pagination-list .page-number', function () {
 		AlarmDbSettings.internals.active_page = parseInt($(this).find('a').text());
 		updatePaginationLinks(AlarmDbSettings.internals.active_page);
@@ -558,7 +541,7 @@ $(AlarmDbSettings.ui.loadContainer.divId).ready(function () {
 			updateActiveTableRowList(AlarmDbSettings.internals.page_size, AlarmDbSettings.internals.active_page);
 		}
 	});
-	
+
 	$(AlarmDbSettings.ui.loadContainer.divId).on('click', '#pagination-list .page-next-active', function () {
 		prev_page = parseInt($('.pagination').find('.active a').text());
 		last_page = parseInt($('.pagination').find('.page-number a:last').text());
@@ -576,7 +559,7 @@ $(AlarmDbSettings.ui.loadContainer.divId).ready(function () {
 			updateActiveTableRowList(AlarmDbSettings.internals.page_size, AlarmDbSettings.internals.active_page);
 		}
 	});
-	
+
 	$(AlarmDbSettings.ui.loadContainer.divId).on('click', '#pagination-list .page-pre-active', function () {
 		prev_page = parseInt($('.pagination').find('.active a').text());
 		first_page = parseInt($('.pagination').find('.page-number a:first').text());
@@ -595,7 +578,7 @@ $(AlarmDbSettings.ui.loadContainer.divId).ready(function () {
 			updateActiveTableRowList(AlarmDbSettings.internals.page_size, AlarmDbSettings.internals.active_page);
 		}
 	});
-	
+
 	$(AlarmDbSettings.ui.loadContainer.divId).on('click', '#alarm_list .tags', function () {
 		var tag_x = $(this).text();
 		$('#search').val( function( index, val ) {
@@ -606,14 +589,14 @@ $(AlarmDbSettings.ui.loadContainer.divId).ready(function () {
 			}
 		});
 	});
-	
+
 	$(AlarmDbSettings.ui.loadContainer.divId).on('click', '#search_btn', function () {
 		$(this).blur();
 		$(this).find('.glyphicon').toggleClass('glyphicon-search').toggleClass('glyphicon-remove');
 		search_table($('#search').val());
 		updateTableColumns();
     });
-	
+
 	$(AlarmDbSettings.ui.loadContainer.divId).on('click', '#download_link', function () {
 		pushTableAlert('hide', '');
     });
@@ -634,7 +617,8 @@ function getDbAlarms() {
 	}
 	var headers = $.extend( true, apiComands, AlarmDbSettings.api.headers);
 	$.get( alarmAPI, headers)
-    .done(function(data) {
+    .done(function(data, status, xhr) {
+        if (redirectIfSessionExpired(data, xhr)) return;
 		var r1=0;
 		if (typeof(data.active_alarms) != 'undefined' && AlarmDbSettings.ui.tabs.active.enabled === true && AlarmDbSettings.ui.tabs.display === true) {
 			AlarmDbSettings.internals.active_content = '';
@@ -727,10 +711,7 @@ function getDbAlarms() {
 			pushTableAlert('info', data.info);
 		}
 		if (typeof(data.totals) != 'undefined') {
-			updatePaginationTotal(data.totals.active,data.totals.ackn,data.totals.notes);	
-		}
-		if (typeof(data.sessionExpired) == 'undefined') {
-			window.location.reload(true);
+			updatePaginationTotal(data.totals.active,data.totals.ackn,data.totals.notes);
 		}
 		refreshButtonLoadingStyle(false);
 		return true;
@@ -739,19 +720,14 @@ function getDbAlarms() {
 		if (data.status == '0') {
 			pushTableAlert('danger', textStatus+': Could not establish connection to API');
 		} else {
-			if (data.status == '401') {
-				pushTableAlert('danger', textStatus+': '+data.status+'-'+xhr);
-				validateLogin(data.login);
-			} else {
-				pushTableAlert('danger', textStatus+': '+data.status+'-'+xhr);
-			}
+			pushTableAlert('danger', textStatus+': '+data.status+'-'+xhr);
 		}
 		refreshButtonLoadingStyle(false);
 		return false;
 	});
 }
 
-function acknAlarms(ids,user){
+function acknAlarms(ids){
 	refreshButtonLoadingStyle(true);
 	var alarmAPI = AlarmDbSettings.api.location;
 	var d = new Date();
@@ -759,18 +735,19 @@ function acknAlarms(ids,user){
 	function zerodate(a) {
 		if(a < 10 ) {
 			a = '0'+ a;
-		}			
+		}
 		return a;
 	}
 	var apiComands = {
 			'www-command': 'alarmdb-ackn',
-			'ackn_user': user,
+
 			'id': ids,
 			'adate': time
 		};
 	var headers = $.extend( true, apiComands, AlarmDbSettings.api.headers);
 	$.post(alarmAPI, headers)
-		.done(function(data) {
+		.done(function(data, status, xhr) {
+			if (redirectIfSessionExpired(data, xhr)) return;
 				if (typeof(data.alarms) != 'undefined') {
 					var $log_content = $('<div />',{html:AlarmDbSettings.internals.log_content});
 					var $active_content = $('<div />',{html:AlarmDbSettings.internals.active_content});
@@ -824,15 +801,12 @@ function acknAlarms(ids,user){
 				pushTableAlert('info', data.info);
 			}
 			if (typeof(data.totals) != 'undefined') {
-				updatePaginationTotal(data.totals.active,data.totals.ackn,data.totals.notes);	
+				updatePaginationTotal(data.totals.active,data.totals.ackn,data.totals.notes);
 			}
 			refreshButtonLoadingStyle(false);
 			return true;
 		})
 		.fail(function(data, textStatus, xhr) {
-			if (data.status == '401') {
-				validateLogin(data.login);
-			}
 			pushTableAlert('danger', textStatus+': '+data.status+'-'+xhr);
 			refreshButtonLoadingStyle(false);
 			return false;
@@ -852,7 +826,8 @@ function delAlarms(ids){
 	};
 	var headers = $.extend( true, apiComands, AlarmDbSettings.api.headers);
 	$.post(alarmAPI, headers)
-		.done(function( data ) {
+		.done(function(data, status, xhr) {
+			if (redirectIfSessionExpired(data, xhr)) return;
 			if (data.success) {
 				$.each( ids_array, function( i, id ) {
 					$('#alarm_list').find('#'+id).remove();
@@ -901,15 +876,12 @@ function delAlarms(ids){
 				pushTableAlert('info', data.info);
 			}
 			if (typeof(data.totals) != 'undefined') {
-				updatePaginationTotal(data.totals.active,data.totals.ackn,data.totals.notes);	
+				updatePaginationTotal(data.totals.active,data.totals.ackn,data.totals.notes);
 			}
 			refreshButtonLoadingStyle(false);
 			return true;
 		})
 		.fail(function(data, textStatus, xhr) {
-			if (data.status == '401') {
-				validateLogin(data.login);
-			}
 			pushTableAlert('danger', textStatus+': '+data.status+'-'+xhr);
 			refreshButtonLoadingStyle(false);
 			return false;
@@ -926,7 +898,8 @@ function getNotes(id){
 	};
 	var headers = $.extend( true, apiComands, AlarmDbSettings.api.headers);
 	$.get(alarmAPI, headers)
-	.done(function(data) {
+	.done(function(data, status, xhr) {
+		if (redirectIfSessionExpired(data, xhr)) return;
 		if (typeof(data.notes) != 'undefined') {
 			$.each( data.notes, function( i, alarm ) {
 				if(i === id) {
@@ -935,7 +908,7 @@ function getNotes(id){
 					})
 					$('#alarm_list').find('#'+i).find('.notes-panel ul').append(notehtml);
 				}
-			})	
+			})
 		}
 		if (data.warning) {
 			if (data.ids) {
@@ -953,16 +926,13 @@ function getNotes(id){
 		return true;
 	})
 	.fail(function(data, textStatus, xhr) {
-		if (data.status == '401') {
-			validateLogin(data.login);
-		}
 		pushTableAlert('danger', textStatus+': '+data.status+'-'+xhr);
 		refreshButtonLoadingStyle(false);
 		return false;
 	})
 }
 
-function addNotes(id,user,text) {
+function addNotes(id,text) {
 	refreshButtonLoadingStyle(true);
 	var notehtml = '';
 	var alarmAPI = AlarmDbSettings.api.location;
@@ -971,19 +941,20 @@ function addNotes(id,user,text) {
 	function zerodate(a) {
 		if(a < 10 ) {
 			a = '0'+ a;
-		}			
+		}
 		return a
 	}
 	var apiComands = {
 		'www-command': 'alarmdb-noteadd',
 		'id': id,
-		'ackn_user': user,
+
 		'text': text,
 		'adate': time
 	};
 	var headers = $.extend( true, apiComands, AlarmDbSettings.api.headers);
 	$.post(alarmAPI, headers)
-	.done(function(data) {
+	.done(function(data, status, xhr) {
+		if (redirectIfSessionExpired(data, xhr)) return;
 		if (typeof(data.notes) != 'undefined') {
 			$.each( data.notes, function( i, alarm ) {
 				notehtml = '';
@@ -999,7 +970,7 @@ function addNotes(id,user,text) {
 				var $log_content = $('<div />',{html:AlarmDbSettings.internals.log_content});
 				$log_content.find('#'+i).find('.glyphicon-comment').removeClass('disabled_icon').addClass('active_icon');
 				AlarmDbSettings.internals.log_content = $log_content.html();
-			})	
+			})
 		}
 		if (data.warning) {
 			if (data.ids) {
@@ -1014,15 +985,12 @@ function addNotes(id,user,text) {
 		if (data.info) {
 		}
 		if (typeof(data.totals) != 'undefined') {
-			updatePaginationTotal(data.totals.active,data.totals.ackn,data.totals.notes);	
+			updatePaginationTotal(data.totals.active,data.totals.ackn,data.totals.notes);
 		}
 		refreshButtonLoadingStyle(false);
 		return true;
 	})
 	.fail(function(data, textStatus, xhr) {
-		if (data.status == '401') {
-			validateLogin(data.login);
-		}
 		pushTableAlert('danger', textStatus+': '+data.status+'-'+xhr);
 		refreshButtonLoadingStyle(false);
 		return false;
@@ -1066,7 +1034,7 @@ function updatePagination(display_rows, page_size) {
 			pagination_content += '<li class="page-last-separator disabled"><a href="#">...</a></li>';
 		} else {
 			pagination_content += '<li class="page-last-separator disabled hide"><a href="#">...</a></li>';
-		}			
+		}
 		pagination_content += '<li class="page-next-active"><a href="#">›</a></li>';
 		$('#pagination-list').parent().removeClass('hide');
 		} else {
@@ -1094,14 +1062,14 @@ function updatePaginationLinks(active_page_id) {
 		} else {
 			$('.pagination').find('.page-next-disabled').removeClass('page-next-disabled disabled').addClass('page-next-active');
 		}
-		if(active_page_id > page_limit) { 
+		if(active_page_id > page_limit) {
 			$('.pagination').find('.page-first-separator').removeClass('hide');
 		} else {
 			if(active_page_id === first_page) {
 				$('.pagination').find('.page-first-separator').addClass('hide');
 			}
 		}
-		if(active_page_id === last_page) { 
+		if(active_page_id === last_page) {
 			$('.pagination').find('.page-last-separator').addClass('hide');
 		} else {
 			if(active_page_id < last_page - 4) {
@@ -1139,7 +1107,7 @@ function updatePaginationInfo(display_rows, page_size, active_page) {
 			display_to = active_page * page_size;
 			if (display_to > display_rows) {
 				display_to = display_rows;
-			}	
+			}
 		}
 		info_text = 'Showing ' + display_from + display_to + ' of ' + display_rows + ' records';
 		if (display_rows == 0) {
@@ -1194,14 +1162,14 @@ function updateRowAckn(row,alarm) {
 	row.attr('ackn_user',alarm.ackn_user);
 	row.attr('adate',alarm.adate);
 	if (row.find('.ackn_user').length == 0) {
-		row.find('.alarm_text').append('<p class="ackn_user"><small><i>'+alarm.ackn_user+'</small></i></p>');
+		row.find('.alarm_text').append('<p class="ackn_user"><small><i>'+ysAccountName(alarm.ackn_user)+'</small></i></p>');
 	} else {
-		row.find('.ackn_user').html('<small><i>'+alarm.ackn_user+'</small></i>');
+		row.find('.ackn_user').html('<small><i>'+ysAccountName(alarm.ackn_user)+'</small></i>');
 	}
 	if (row.find('.adate').length == 0) {
-		row.find('.dates').append('<p class="adate"><span class="glyphicon glyphicon-ok-sign" aria-hidden="true"></span><i ackn-user-name="'+alarm.ackn_user+'"><small>'+alarm.adate+'</small></i></p>');
+		row.find('.dates').append('<p class="adate"><span class="glyphicon glyphicon-ok-sign" aria-hidden="true"></span><i ackn-user-name="'+ysAccountName(alarm.ackn_user)+'"><small>'+alarm.adate+'</small></i></p>');
 	} else {
-		row.find('.adate').html('<span class="glyphicon glyphicon-ok-sign" aria-hidden="true"></span><i ackn-user-name="'+alarm.ackn_user+'"><small>'+alarm.adate+'</small></i>');
+		row.find('.adate').html('<span class="glyphicon glyphicon-ok-sign" aria-hidden="true"></span><i ackn-user-name="'+ysAccountName(alarm.ackn_user)+'"><small>'+alarm.adate+'</small></i>');
 	}
 	row.find('.alarm_b_ackn').removeClass('alarm_b_ackn').addClass('alarm_b_ackn_disabled disabled');
 	row.find('.alarm_b_delete_disabled').removeClass('alarm_b_delete_disabled disabled').addClass('alarm_b_delete');
@@ -1405,7 +1373,7 @@ function alarmHtmlRender(alarm) {
 		}
 	}
 
-	content += '<tr id="'+alarm.id+'" class="alarmrow" ackn_user="'+alarm.ackn_user+'" ackn="'+alarm.ackn+'" adate="'+alarm.adate+'">';
+	content += '<tr id="'+alarm.id+'" class="alarmrow" ackn_user="'+ysAccountName(alarm.ackn_user)+'" ackn="'+alarm.ackn+'" adate="'+alarm.adate+'">';
 	content += '<td class="col1" data-title="Priority:"><span class="glyphicon glyphicon-unchecked select_f" aria-hidden="true"></span><span class="label label-'+alarm_class+' tags">'+alarm.priority+'</span></td>';
 	var ackn = '';
 	var ackn_user = '';
@@ -1417,9 +1385,9 @@ function alarmHtmlRender(alarm) {
 	if (alarm.ackn == 'true' && alarm.ackn != null && alarm.adate != null) {
 		ackn_b_style = 'alarm_b_ackn_disabled disabled';
 		alarm_b_style = 'alarm_b_delete';
-		ackn = '<p class="adate"><span class="glyphicon glyphicon-ok-sign" aria-hidden="true"></span><i ackn-user-name="'+alarm.ackn_user+'"><small>'+alarm.adate+'</i></small></p>';
+		ackn = '<p class="adate"><span class="glyphicon glyphicon-ok-sign" aria-hidden="true"></span><i ackn-user-name="'+ysAccountName(alarm.ackn_user)+'"><small>'+alarm.adate+'</i></small></p>';
 		if (ackn_user != null) {
-			ackn_user = '<p class="ackn_user" data-title="User:"><i><small>'+alarm.ackn_user+'</i></small></p>';
+			ackn_user = '<p class="ackn_user" data-title="User:"><i><small>'+ysAccountName(alarm.ackn_user)+'</i></small></p>';
 		}
 	}
 	content += '<td class="dates col2" data-title="Dates:"><p class="alarm_date"><span class="glyphicon glyphicon glyphicon-bell" aria-hidden="true"></span><small>'+alarm.date+'</small></p>'+ackn+'</td>';
@@ -1481,7 +1449,7 @@ function noteHtmlRender(alarm) {
 	content += '		</span>';
 	content += '		<div class="notes-body clearfix">';
 	content += '			<div class="note-header">';
-	content += '				<strong class="primary-font">'+alarm.user+'</strong> <small class="pull-right text-muted">';
+	content += '				<strong class="primary-font">'+ysAccountName(alarm.user)+'</strong> <small class="pull-right text-muted">';
 	content += '				<span class="glyphicon glyphicon-time"></span>'+alarm.date+'</small>';
 	content += '			</div>';
 	content += '			<p>'+alarm.text+'</p>';
@@ -1490,151 +1458,35 @@ function noteHtmlRender(alarm) {
 	return content;
 }
 
-function renderLogin() {
-	var template =  '<div class="modal fade" id="alarmdb_login_modal">';
-		template += '	<div class="login-wrapper">';
-		template += '		<div id="form-login" class="form-login">'; 
-		template += '			<div class="login-close">';
-		template += '				<span class="glyphicon glyphicon-remove" aria-hidden="true"></span>';
-		template += '			</div>';
-		template += '			<h2 class="form-login-heading">Login</h2>';
-		template += '			<div id="login-error" class="alert alert-danger hide" role="alert"></div>';
-		template += '			<input type="text" id="username" class="form-control login-control login-control-input-text" size="60" name="username" placeholder="User name" required="" autofocus="" />';
-		template += '			<input type="password" id="password" class="form-control login-control login-control-input-pass" size="60" name="password" placeholder="Password" required=""/>';      
-		template += '			<label class="checkbox login-remember-box"><input type="checkbox" value="remember" id="remember" name="rememberMe"> Remember me</label>';
-		template += '			<button class="btn btn-lg btn-primary btn-block" id="btn-login" type="submit">Login</button>';
-		template += '		</div>';
-		template += '	</div>';
-		template += '</div>';		
-	if (!$('#alarmdb_login_modal').length){
-		$('body').append(template);
-		return true;
+// EasyIO may return the sign-in page after following an expired session redirect.
+function redirectIfSessionExpired(data, xhr) {
+    var contentType = xhr.getResponseHeader('Content-Type') || '';
+    if (xhr.status === 401 || (data && data.sessionExpired === true) || /^text\/html\b/i.test(contentType)) {
+        window.location.assign('../../app/signin.php');
+        return true;
     }
-	return false;
-}
-
-function validateLogin(login) {
-	$('#alarmdb_login_modal').modal('show');
-	$('#alarmdb_login_modal').ready(function() {
-		$('#btn-login').on('click', function(e) {
-			e.preventDefault();
-			$('#login-error').addClass('hide').text('');
-			var user = $('input[type=text][name=username]').val();
-			var user_count = $('input[type=text][name=username]').val().length;
-			if(user=='') {
-				$('#login-error').removeClass('hide').text('User name is empty');
-				return;
-			}
-			if(user_count >= 60) {
-				$('#login-error').removeClass('hide').text('User name is too long. Max 60 simbols');
-				return;
-			}
-			var pass = $('input[type=password][name=password]').val();
-			var pass_count = $('input[type=password][name=password]').val().length;
-			if(pass=='') {
-				$('#login-error').removeClass('hide').text('Password is empty');
-				return;
-			}
-			if(pass_count >= 60) {
-				$('#login-error').removeClass('hide').text('Password is too long. Max 60 simbols');
-				return;
-			}
-			var rem = false;
-			if ($('input[type=checkbox][name=rememberMe]').is(':checked')) {
-				rem = true;
-			}
-			apiLogin(user,pass,rem);
-		});
-		$('.login-close').on('click', function(e) {
-			$('#alarmdb_login_modal').modal('hide');
-		});
-	});
-	return;
-}
-
-function validateLogout() {
-	var logoutAPI = AlarmDbSettings.api.auth.logout.href;
-	window.location.replace(logoutAPI);
-}
-
-function apiLogin(user,pass,rem) {
-	var loginAPI = AlarmDbSettings.api.auth.login.href;
-	var data = {
-		user: user,
-		password: pass,
-		remember: rem
-	}
-	var headers = $.extend( true, data, AlarmDbSettings.api.auth.login.headers);
-	$('#login-error').addClass('hide');
-	$('#btn-login').text('loading...');
-	$.post(loginAPI, headers)
-	.done(function(data) {
-		$('#alarmdb_login_modal').modal('hide');
-		$('#btn-login').text('Login');
-		$('input[type=text][name=username]').val('');
-		$('input[type=password][name=password]').val('');
-		$('#login-error').text('');
-		$('#login-error').addClass('hide');
-		loadAlarmDB();
-		return true;
-	})
-	.fail(function(data, textStatus, xhr) {
-		$('#login-error').removeClass('hide');
-		$('#login-error').text(data.status+':'+xhr);
-		$('#btn-login').text('Login');
-		return false;
-	});
+    return false;
 }
 
 function export_file(type) {
-	ids = '';
-	$('#alarm_list tr').each(function() {
-		if (ids == '') {
-			ids += $(this).attr('id');
-		}else {
-			ids += ','+$(this).attr('id');
-		}
-	});
-	var alarmAPI = AlarmDbSettings.api.location;
-	var apiComands = {
-			'www-command': 'alarmdb-get',
-			'format': type,
-			'id': ids,
-			'file':''
-		};
-	var headers = $.extend( true, apiComands, AlarmDbSettings.api.headers);
-	refreshButtonLoadingStyle(true);
-	$.post(alarmAPI, headers)
-	.done(function(data) {
-		if (typeof(data.export_status) != 'undefined') {
-			if(data.export_status == 'ready') {
-				pushTableAlert('info', 'Export file was generated at '+data.date+'. To download the file follow the link: <a href="'+data.href+'" id="download_link" target="_blank">Download</a>');
-			} 
-		} else {
-			pushTableAlert('warning', 'Server failed to generate an export file');
-		}
-		if (data.warning) {
-			pushTableAlert('warning', data.warning);
-		}
-		if (data.error) {
-			pushTableAlert('danger', data.error);
-		}
-		if (data.info) {
-			pushTableAlert('info', data.info);
-		}
-		refreshButtonLoadingStyle(false);
-		return true;
-	})
-	.fail(function(data, textStatus, xhr) {
-		if (data.status == '401') {
-			validateLogin(data.login);
-		}
-		pushTableAlert('danger', textStatus+': '+data.status+'-'+xhr);
-		refreshButtonLoadingStyle(false);
-		return false;
-	})
+    var ids = $('#alarm_list tr').map(function(){ return this.id; }).get().filter(function(id){return /^[1-9][0-9]*$/.test(id);});
+    if (!ids.length || (type !== 'csv' && type !== 'json')) return;
+    $.ajax({url:'alarmdb_exporter.php',type:'POST',dataType:'text',data:{
+      'www-command':'alarmdb-get',id:ids.join(','),format:type
+    }}).done(function(text, status, xhr){
+      if (redirectIfSessionExpired(null, xhr)) return;
+      var mime = type === 'csv' ? 'text/csv' : 'application/json';
+      if ((xhr.getResponseHeader('Content-Type') || '').indexOf(mime) !== 0) {
+        pushTableAlert('danger','Check session or selection.'); return;
+      }
+      var link = document.createElement('a');
+      link.href = URL.createObjectURL(new Blob([text],{type:mime}));
+      link.download='AlarmDB.'+type;
+      document.body.appendChild(link);
+      link.click(); link.remove();
+      window.setTimeout(function(){ URL.revokeObjectURL(link.href); },2000);
+    }).fail(function(){ pushTableAlert('danger','Export failed'); });
 }
-
 jQuery.each( [ 'put', 'delete' ], function( i, method ) {
   jQuery[ method ] = function( url, data, callback, type ) {
     if ( jQuery.isFunction( data ) ) {
@@ -1667,7 +1519,12 @@ $(window).on('resize', function() {
 });
 
 function loadAlarmDB(){
-	var settings = validateSettings(AlarmDbSettings);
+	var settings = AlarmDbSettings;
+	var menu = document.getElementById('alarmdb-menu');
+	if (menu) {
+		menu.hidden = !settings.ui.menu.display;
+		if (window !== window.parent) menu.querySelector('.brand').setAttribute('href', '#');
+	}
 	var bStyle = ''
 	var template = '<div class="header">';
 	if (settings.ui.tabs.display === false) {
@@ -1726,34 +1583,15 @@ function loadAlarmDB(){
 			template += '	<div class="export btn-group">';
 			template += '		<button class="btn btn-default dropdown-toggle" aria-label="export type" title="'+settings.ui.controlBar.export.title+'" data-toggle="dropdown" type="button"><i class="glyphicon glyphicon-export"></i> <span class="caret"></span></button>';
 			template += '		<ul id="control_export" class="dropdown-menu dropdown-menu-right" role="menu">';
-								
+
 			$.each(settings.ui.controlBar.export.formats, function(i, value){
 				if (value.enabled === true) {
 					template += '	<li role="menuitem" data-type="'+value.format+'"><a href="#" type="'+value.format+'"><i class="glyphicon glyphicon-save-file control_icon"></i>'+value.title+'</a></li>';
 				}
-			});							
-									
+			});
+
 			template += '</ul>';
 			template += '</div>';
-		}
-		if (settings.ui.controlBar.usermenu.enabled === true) {
-			template += '<div class="btn-group">';
-			template += '<button class="btn btn-default dropdown-toggle" aria-label="user" title="user" data-toggle="dropdown" type="button"><i class="glyphicon glyphicon-user"></i> <span class="caret"></span></button>';
-			template += '<ul id="control_user" class="dropdown-menu dropdown-menu-right" role="menu">';				
-			var loggedin = getCookies('alarmdb_user_login');
-			if (loggedin == 'true')	{
-				if (settings.ui.controlBar.usermenu.links.myAcount.enabled === true) {
-					template += '<li role="menuitem"><a href="'+settings.ui.controlBar.usermenu.links.myAcount.href+'"><i class="glyphicon glyphicon-user control_icon"></i>'+settings.ui.controlBar.usermenu.links.myAcount.title+'</a></li>';
-				}
-				if (settings.ui.controlBar.usermenu.links.apiSettings.enabled === true) {
-					template += '<li role="menuitem"><a href="'+settings.ui.controlBar.usermenu.links.apiSettings.href+'"><i class="glyphicon glyphicon-link control_icon"></i>'+settings.ui.controlBar.usermenu.links.apiSettings.title+'</a></li>';
-				}
-				template += '<li role="separator" class="divider"></li>';
-				template += '<li role="menuitem"><a href="javascript:validateLogout();"><i class="glyphicon glyphicon-log-out control_icon"></i>Logout</a></li>';
-			} else {
-				template += '<li role="menuitem"><a href="javascript:validateLogin();"><i class="glyphicon glyphicon-log-in control_icon"></i>Login</a></li>';			
-			}			
-			template += '</ul></div>';
 		}
 		template += '</div>';
 	}
@@ -1765,7 +1603,7 @@ function loadAlarmDB(){
 		template += '				</span>';
 		template += '			</div>';
 	}
-	if (settings.ui.dateselector.enabled === true) {	
+	if (settings.ui.dateselector.enabled === true) {
 		template  += '				<div id="dateselector_tab" class="input-group col-xs-6 col-sm-4 col-md-3 pull-right">';
 		template  += '					<input type="text" class="form-control date-range-input"  value="" readonly/>';
 		template += '					<span class="input-group-btn">';
@@ -1843,7 +1681,6 @@ function loadAlarmDB(){
 			$(this).parent().parent().find('.date-range-input').attr("value", a.startDate.format('DD/MM/YYYY') + ' - ' + a.endDate.format('DD/MM/YYYY'));
 			$(this).attr("date-range-from", a.startDate.format("YYYYMMDDHHmmss"));
 			$(this).attr("date-range-to", a.endDate.format("YYYYMMDDHHmmss"));
-			renderLogin();
 			getDbAlarms();
 			return;
 		});
@@ -1852,7 +1689,6 @@ function loadAlarmDB(){
 		$('#dateselector_tab').find(".date-range").attr("date-range-from", a.startDate.format("YYYYMMDDHHmmss"));
 		$('#dateselector_tab').find(".date-range").attr("date-range-to", a.endDate.format("YYYYMMDDHHmmss"));
 	}
-	renderLogin();
 	getDbAlarms();
 	return;
 }
@@ -1874,50 +1710,29 @@ function updatePaginationTotal(active,ackn,notes) {
 	return true;
 }
 
-function validateSettings(newSettings){
-	//NEED some validation for future releases before merging settings
-	if(getCookies('alarmdb_user_settings')) {
-		var cookie_user_settings = JSON.parse(getCookies('alarmdb_user_settings'));
-		AlarmDbSettings = $.extend(true, AlarmDbSettings, cookie_user_settings);
-	}
-	AlarmDbSettings = $.extend(true, AlarmDbSettings, newSettings);
-	return AlarmDbSettings;
-};
-
-function getCookies(name){
-	var name = name;
-	var pairs = document.cookie.split('; ');
-	var cookies = {};
-	for (var i=0; i<pairs.length; i++){
-		var pair = pairs[i].split('=');
-		cookies[pair[0]] = unescape(pair[1]);
-	}
-	return cookies[name];
-}
-
 function confirmAlert(text) {
 	return confirm(text);
 }
 
 function datepickerSettings(period) {
 	var _period = "";
-	
+
 	var hour = AlarmDbSettings.ui.dateselector.hour;
 	hour.locale = AlarmDbSettings.ui.dateselector.locale;
 	hour.ranges = AlarmDbSettings.ui.dateselector.fixedRanges.hour;
-	
+
 	var day = AlarmDbSettings.ui.dateselector.day;
 	day.locale = AlarmDbSettings.ui.dateselector.locale;
 	day.ranges = AlarmDbSettings.ui.dateselector.fixedRanges.day;
-	
+
 	var week = AlarmDbSettings.ui.dateselector.week;
 	week.locale = AlarmDbSettings.ui.dateselector.locale;
 	week.ranges = AlarmDbSettings.ui.dateselector.fixedRanges.week;
-	
+
 	var month = AlarmDbSettings.ui.dateselector.month;
 	month.locale = AlarmDbSettings.ui.dateselector.locale;
 	month.ranges = AlarmDbSettings.ui.dateselector.fixedRanges.month;
-	
+
 	if(period == 'hour') {
 		_period = hour;
 	}
@@ -1932,3 +1747,19 @@ function datepickerSettings(period) {
 	}
 	return _period;
 }
+
+jQuery(function () {
+    // Embedded pages configure and start AlarmDB themselves.
+    var container = document.getElementById('myAlarmContainer');
+    if (!container || !container.hasAttribute('data-account')) return;
+    AlarmDbSettings.ui.user.name = container.getAttribute('data-account');
+    var status = document.getElementById('ys-status');
+    jQuery(document).on('ajaxError', function(event, xhr, settings) {
+        if (settings.url.indexOf('alarmdb_exporter.php') < 0) return;
+        if (xhr.status === 401 && redirectIfSessionExpired(null, xhr)) return;
+        var detail = xhr.responseJSON && xhr.responseJSON.error;
+        status.textContent = 'HTTP ' + xhr.status + ' ' + (detail || 'Check controller session and permissions');
+        status.hidden = false;
+    });
+    loadAlarmDB();
+});

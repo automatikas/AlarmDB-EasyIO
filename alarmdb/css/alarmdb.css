@@ -1,11 +1,11 @@
 /**
- * AlarmDB <https://github.com/automatikas/AlarmDB>
+ * AlarmDB <https://github.com/automatikas/AlarmDB-EasyIO>
  * AlarmDB UI styling
  *
  * @author     Andrius Jasiulionis <automatikas@gmail.com>
  * @copyright  Copyright (c) 2017, Andrius Jasiulionis
  * @license    MIT
- * @version    2.07.1
+ * @version    2.10.0
  */
  
 	body.theme-freeboard {
@@ -20,6 +20,32 @@
 		color: #333;
 	}
  
+/* EasyIO uses Bootstrap 2 for its navigation. Keep these styles local to AlarmDB. */
+#alarmdb-menu {
+	min-height: 0;
+	border: 0;
+	margin-bottom: 20px;
+}
+#alarmdb-menu .navbar-inner {
+	min-height: 42px;
+	padding: 0 20px;
+	background: linear-gradient(to bottom, #fff, #f2f2f2);
+	border: 1px solid #d4d4d4;
+	border-radius: 4px;
+	box-shadow: 0 1px 4px rgba(0,0,0,.065);
+}
+#alarmdb-menu .brand {
+	display: inline-block;
+	margin-left: -20px;
+	padding: 10px 20px;
+	font-size: 20px;
+	font-weight: 200;
+	line-height: 20px;
+	color: #777;
+	text-decoration: none;
+	text-shadow: 0 1px 0 #fff;
+}
+
 .container {
 	/*width: 100%;*/
 	/*margin-top: 15px;*/
@@ -376,59 +402,6 @@
 	.theme-freeboard  .user-icon {
 		color: #777;
 	}
-
-.login-wrapper {	
-	margin-top: 80px;
-	margin-bottom: 80px;
-}
-
-.login-close {	
-	position: relative;
-    float: right;
-}
-
-.form-login {
-	max-width: 380px;
-	padding: 15px 35px 45px;
-	margin: 0 auto;
-	background-color: #fff;
-	border: 1px solid rgba(0,0,0,0.1);
-	border-radius: 4px;
-}	
-
-.form-login-heading {
-	margin-bottom: 30px;
-}
-
-.login-remember-box {
-	font-weight: normal;
-	margin-bottom: 30px;
-	padding-left: 20px;
-}
-
-.login-control {
-	position: relative;
-	font-size: 16px;
-	height: auto;
-	padding: 10px;
-	@include box-sizing(border-box);
-}
-
-.login-control-input-text {
-	margin-bottom: -1px;
-	border-bottom-left-radius: 0;
-	border-bottom-right-radius: 0;
-}
-
-.login-control-input-pass {
-	margin-bottom: 20px;
-	border-top-left-radius: 0;
-	border-top-right-radius: 0;
-}
-
-#login-error {
-	padding: 5px 10px;
-}
 
 .dropdown-menu .divider {
     margin: 0;
